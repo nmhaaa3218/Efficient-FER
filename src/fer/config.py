@@ -23,6 +23,7 @@ class ModelConfig:
     in_channels: int = 1
     pretrained: bool = True
     eca: bool = False
+    stem_init: str = "random"  # random | mean | rgb_repeat
 
 
 @dataclass

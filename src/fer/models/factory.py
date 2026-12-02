@@ -15,15 +15,34 @@ _REGISTRY = {
 }
 
 
-def get_model(name: str, num_classes: int = 7, in_channels: int = 1, pretrained: bool = True, eca: bool = False) -> nn.Module:
+def get_model(
+    name: str,
+    num_classes: int = 7,
+    in_channels: int = 1,
+    pretrained: bool = True,
+    eca: bool = False,
+    stem_init: str = "random",
+) -> nn.Module:
     if name == "efficientnet_b0_eca":
-        return EfficientNetB0(num_classes=num_classes, in_channels=in_channels, pretrained=pretrained, eca=True)
+        return EfficientNetB0(
+            num_classes=num_classes,
+            in_channels=in_channels,
+            pretrained=pretrained,
+            eca=True,
+            stem_init=stem_init,
+        )
     if name not in _REGISTRY:
         raise ValueError(f"Unknown model '{name}'. Available: {sorted(_REGISTRY)}")
     builder = _REGISTRY[name]
     if isinstance(builder, type):
         if builder in (EfficientNetB0, EfficientNetB2):
-            return builder(num_classes=num_classes, in_channels=in_channels, pretrained=pretrained, eca=eca)
+            return builder(
+                num_classes=num_classes,
+                in_channels=in_channels,
+                pretrained=pretrained,
+                eca=eca,
+                stem_init=stem_init,
+            )
         return builder(num_classes=num_classes, in_channels=in_channels, pretrained=pretrained)
     return builder(num_classes=num_classes, in_channels=in_channels, pretrained=pretrained)
 

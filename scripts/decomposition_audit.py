@@ -56,10 +56,13 @@ def load_labels(split: str = "test") -> np.ndarray:
 def L(tag: str, seed: int) -> np.ndarray:
     """Load cached logits for a given regime variant and seed.
 
-    Cache conventions (in priority order):
-      /tmp/logits/logits_<variant>_test_s<seed>.npy        (Stage-1/2 caches, scripts/cache_fer2013_logits.py)
-      /tmp/g1_logits/logits_<variant>_s<seed>.npy           (G1 caches, scripts/g1_cache_logits.py)
+    Prioritizes the unified cached logits in
+    results/revision/logits_cache/fer2013_test_<tag>_s<seed>.npy
+    before falling back to legacy /tmp caches.
     """
+    rev_cache = ROOT / "results" / "revision" / "logits_cache" / f"fer2013_test_{tag}_s{seed}.npy"
+    if rev_cache.exists():
+        return np.load(rev_cache)
     p1 = Path(f"/tmp/logits/logits_{tag}_test_s{seed}.npy")
     if p1.exists():
         return np.load(p1)
@@ -68,8 +71,7 @@ def L(tag: str, seed: int) -> np.ndarray:
         return np.load(p2)
     raise FileNotFoundError(
         f"Missing cached logits for variant={tag} seed={seed}. Run "
-        f"scripts/cache_fer2013_logits.py (FER-2013 sweeps) and/or "
-        f"scripts/g1_cache_logits.py (G1 ckpts)."
+        f"scripts/revision_audit_tables.py first."
     )
 
 
@@ -197,8 +199,10 @@ def aggregate(results: dict):
 
 def main():
     schedules = {
-        "mixed-reg (Stage-2 50ep_ls01, headline)": ("v3", "v4"),
-        "matched-reg (G1 controlled ablation)": ("g1v3", "g1v4"),
+        "stage2-mixed (Spatial + S-Oc 50ep_ls01, primary)": ("b0_v2_50ep", "b0_v4_50ep"),
+        "stage2-wd01 (S-Ph + S-Oc 50ep_ls01, wd=0.1)": ("b0_v3_50ep", "b0_v4_50ep"),
+        "matched-reg (G1 Spatial + S-Oc G1, wd=1e-4)": ("b0_v2_50ep", "g1v4"),
+        "matched-reg (G1 S-Ph G1 + S-Oc G1, wd=1e-4)": ("g1v3", "g1v4"),
     }
     out = {
         "note": "Decomposition of ensemble gain (α=0.5 fixed, raw logit fusion) "

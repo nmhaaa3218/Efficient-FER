@@ -84,6 +84,8 @@ def main():
             tag += f"_{cfg.train.loss_type}"
         if cfg.train.optimizer != "adamw":
             tag += f"_{cfg.train.optimizer}"
+        if getattr(cfg.model, "stem_init", "random") != "random":
+            tag += f"_stem_{cfg.model.stem_init}"
     out_root = Path(cfg.train.output_dir) / tag
     if out_root.exists() and any(out_root.glob("seed_*.pth")) and not args.tag:
         print(f"WARNING: {out_root} already contains checkpoints — will overwrite! Use --tag to avoid.")
@@ -93,7 +95,17 @@ def main():
     for seed_idx in range(cfg.train.num_seeds):
         seed = cfg.train.seed + seed_idx
         set_seed(seed)
-        model = to_device(get_model(cfg.model.name, cfg.model.num_classes, cfg.model.in_channels, cfg.model.pretrained, eca=cfg.model.eca), device)
+        model = to_device(
+            get_model(
+                cfg.model.name,
+                cfg.model.num_classes,
+                cfg.model.in_channels,
+                cfg.model.pretrained,
+                eca=cfg.model.eca,
+                stem_init=getattr(cfg.model, "stem_init", "random"),
+            ),
+            device,
+        )
         train_loader = build_loaders(cfg, device, "train")
         valid_loader = build_loaders(cfg, device, "validation")
 

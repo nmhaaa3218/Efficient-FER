@@ -22,7 +22,7 @@ model:
 train:
   batch_size: 64
   device: auto
-  epochs: 300
+  epochs: 30
   label_smoothing: 0.1
   lr: 0.001
   num_seeds: 3
@@ -32,4 +32,3 @@ train:
   scheduler: onecycle
   seed: 42
   weight_decay: 0.1
-  grad_clip: 2.0

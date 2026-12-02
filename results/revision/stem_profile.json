@@ -1,0 +1,29 @@
+{
+  "random": {
+    "params": 4015939,
+    "params_m": 4.0159,
+    "flops": 23210688,
+    "gflops": 0.023211,
+    "onnx_cpu_ms_mean": 4.834,
+    "onnx_cpu_ms_std": 0.3434,
+    "onnx_cpu_ms_p50": 4.7808
+  },
+  "mean": {
+    "params": 4015939,
+    "params_m": 4.0159,
+    "flops": 23210688,
+    "gflops": 0.023211,
+    "onnx_cpu_ms_mean": 4.8005,
+    "onnx_cpu_ms_std": 0.2104,
+    "onnx_cpu_ms_p50": 4.7742
+  },
+  "rgb_repeat": {
+    "params": 4016515,
+    "params_m": 4.0165,
+    "flops": 23542464,
+    "gflops": 0.023542,
+    "onnx_cpu_ms_mean": 4.8133,
+    "onnx_cpu_ms_std": 0.233,
+    "onnx_cpu_ms_p50": 4.7952
+  }
+}

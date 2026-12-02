@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fer-efficient-ensemble"
+version = "0.1.0"
+description = "Lightweight & efficient facial expression recognition via 1-channel EfficientNet-B0 ensemble (research codebase for FER-2013/FERPlus publication)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "nmhaaa3218" }]
+
+[project.scripts]
+fer-prepare = "fer.scripts.prepare_ferplus:main"
+fer-train = "fer.scripts.train:main"
+fer-evaluate = "fer.scripts.evaluate:main"
+fer-benchmark = "fer.scripts.benchmark:main"
+fer-figures = "fer.scripts.figures:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

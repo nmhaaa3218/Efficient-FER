@@ -1,101 +1,66 @@
-# Augmentation Diversity & Lightweight Ensembles for 48x48 FER
+# Efficient-FER: Augmentation Diversity & Lightweight Ensembles for 48×48 FER
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch 2.5+](https://img.shields.io/badge/PyTorch-2.5+-ee4c2c.svg)](https://pytorch.org/)
 
-Official open-source implementation and reproduction artifacts for the paper:  
-**"A Systematic Study of Augmentation Diversity and Lightweight Ensembles for 48×48 Facial Expression Recognition"**
+Official PyTorch implementation, checkpoints, and reproduction artifacts for **"A Systematic Study of Augmentation Diversity and Lightweight Ensembles for 48×48 Facial Expression Recognition"**.
 
----
+Pairing complementary augmentation regimes on 1-channel EfficientNet-B0 generates predictor diversity comparable to multi-seed ensembles without changing per-model architecture or compute.
 
-## Overview
+## Headline Results
 
-This repository provides the complete PyTorch implementation, training configurations, pre-trained checkpoints, and evaluation scripts for lightweight Facial Expression Recognition (FER) on tiny $48\times48$ grayscale inputs using adapted **1-channel EfficientNet-B0** backbones ($0.023$ GFLOPs, $4.06$ M parameters).
+| Dataset | Model | Top-1 Acc (%) | Macro F1 (%) | GFLOPs |
+| --- | --- | ---: | ---: | ---: |
+| FER-2013 | EfficientNet-B0 S-Oc (50-ep LS) | 68.18 ± 0.46 | 67.02 ± 0.58 | 0.023 |
+| FER-2013 | EfficientNet-B2 S-Oc (50-ep LS) | 69.29 ± 0.39 | 68.32 ± 0.24 | 0.043 |
+| FER-2013 | **2-Net Spatial + S-Oc (primary)** | **70.12 ± 0.88** | **69.86 ± 0.74** | **0.046** |
+| FER-2013 | 6-Net Spatial + S-Oc (exploratory) | 72.28 | 71.86 | 0.138 |
+| FERPlus | EfficientNet-B0 S-Oc (soft KL) | 81.62 ± 0.24 | — | 0.023 |
+| RAF-DB | 2-Net Spatial + S-Oc (zero-tuning) | 80.24 ± 0.18 | 70.12 ± 0.28 | 0.046 |
 
-### Key Performance Summary
-- **FER-2013 PrivateTest:**
-  - Best Single Model: **$68.18\pm0.46\%$** (Spatial-Occlusion 50ep LS)
-  - Headline 2-Model Ensemble: **$70.12\pm0.88\%$** at **$0.046$ GFLOPs** (Macro F1: $69.86\pm0.74\%$)
-  - G1 Controlled Regularization Ensemble: **$69.38\pm0.70\%$** ($+2.38$ pt gain over matched singles)
-  - 6-Model Variant-Mean Ensemble: **$72.39\%$** at **$0.138$ GFLOPs**
-- **FERPlus Crowd-Consensus Test:**
-  - Hard Labels: **$80.86\pm0.31\%$** | Soft KLD Labels: **$81.62\pm0.24\%$**
-- **RAF-DB Zero-Shot Transfer Test:**
-  - 2-Model Ensemble: **$80.27\pm0.13\%$** | 6-Model Ensemble: **$81.88\%$** (no dataset tuning)
-
----
-
-## Repository Structure
-
-```
-.
-├── configs/train/      # YAML training configs for all regimes (FER-2013, FERPlus, RAF-DB, G1 ablation)
-├── data/               # Dataset preparation scripts and split mappings (see DATASETS.md)
-├── figures/            # Generated figures (confusion matrices, Grad-CAM, Pareto frontiers)
-├── results/            # Complete audited JSON evaluation logs, bootstraps, and McNemar tests
-├── runs/               # Pre-trained checkpoint weights (.pth), configs, and training histories
-├── scripts/            # Autonomous evaluation, audit, and reproduction scripts
-├── src/fer/            # Core library (models, transforms, datasets, trainer, evaluation, profiling)
-├── tests/              # Unit tests
-├── DATASETS.md         # Detailed dataset provenance, download links, and preparation guide
-└── requirements.txt    # Python dependencies
-```
-
----
+*Notes:* All ensembles use fixed equal raw-logit fusion (α = 0.50); multi-seed rows report 3-seed sample mean ± std (`ddof=1`). The primary 2-net ensemble runs in 4.06 ms on a single CPU thread. Full G1 matched-regularization, cross-split deduplication, and stem-initialization audit logs live in `results/revision/`.
 
 ## Installation
 
 ```bash
-git clone https://github.com/nmhaaa3218/FER-efficient-ensemble.git
-cd FER-efficient-ensemble
-
+git clone https://github.com/nmhaaa3218/Efficient-FER.git
+cd Efficient-FER
 python -m venv .venv && source .venv/bin/activate
 pip install -e . -r requirements.txt
 ```
 
----
-
 ## Dataset Preparation
 
-Detailed dataset download links and folder layouts are documented in **[DATASETS.md](DATASETS.md)**.
+See [DATASETS.md](DATASETS.md) for dataset provenance, download links, and directory layout.
 
 ```bash
-# Fetch and build FER-2013 and FERPlus
 ./scripts/fetch_datasets.sh
 python -m fer.scripts.prepare_fer2013 --csv data/_sources/fer2013.csv --out data/fer2013
 python -m fer.scripts.prepare_ferplus --fer data/_sources/fer2013.csv --ferplus data/_sources/fer2013new.csv --out data/ferplus
-
-# Build RAF-DB 48x48 1ch (after placing RAF-DB in data/rafdb/)
-python -m fer.data.rafdb --in data/rafdb --out data/rafdb
+python -m fer.scripts.prepare_rafdb --in data/_sources/rafdb --out data/rafdb
 ```
 
----
-
-## Evaluation & Reproduction
-
-All metrics, statistical significance tests, and tables reported in the manuscript can be verified directly:
+## Reproduction
 
 ```bash
-# 1. Evaluate FER-2013 single models and 2-model ensemble
-python scripts/validate_50ep.py
-python scripts/decomposition_audit.py
-
-# 2. Evaluate G1 controlled regularization ablation
-python scripts/g1_evaluate.py
-
-# 3. Evaluate FERPlus hard vs. soft label training
-python scripts/ferplus_soft_hard_eval.py
-
-# 4. Evaluate RAF-DB zero-shot transfer test
-python scripts/rafdb_per_class_eval.py
-
-# 5. Measure ONNX Runtime CPU latency & fvcore FLOPs
-fer-benchmark --models efficientnet_b0 mobilenetv3_small shufflenetv2_0_5x --onnx
+python scripts/revision_audit_tables.py    # Main Tables 1-4 & Supplement Tables S3-S7
+python scripts/run_stem_ablation.py        # Stem-initialization ablation (Table S2)
+python scripts/decomposition_audit.py      # Pairwise diversity decomposition (Table 2)
+python scripts/ferplus_soft_hard_eval.py   # FERPlus hard vs. soft KL evaluation (Table S7)
+python scripts/make_arch_figure.py         # Figure 1 -> figures/Fig1.{pdf,eps}
+python scripts/make_results_figures.py     # Figure 2 -> figures/Fig2.{pdf,eps}
 ```
 
----
+## Repository Layout
 
-## License & Citation
+- `configs/` — YAML training configs for FER-2013, FERPlus, RAF-DB, and G1 ablations.
+- `figures/` — Paper figures (`Fig1`, `Fig2`) and diagnostic plots.
+- `results/` — Audited JSON evaluation logs, bootstrap CIs, McNemar tests, and cached logits.
+- `runs/` — Pre-trained checkpoints (`.pth`), configs, and training histories.
+- `scripts/` — Evaluation, ablation, and figure-generation scripts.
+- `src/fer/` — Core PyTorch library (models, transforms, datasets, trainer, profiling).
 
-This project is released under the **MIT License**.
+## License
+
+Released under the [MIT License](https://opensource.org/licenses/MIT).
